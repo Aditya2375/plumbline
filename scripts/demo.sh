@@ -33,7 +33,7 @@ d = pathlib.Path(sys.argv[1]); r = json.loads((d / "result.json").read_text())
 print(f"   outcome: {r['outcome']:<10} committed: {r['committed'] or '-':<26} tool calls: {r['steps']}  denied by policy: {r['denied']}")
 for f in ("outbox.md", "escalations.md"):
     if (d / f).exists():
-        print("   " + (d / f).read_text().strip().split("\n---")[0].replace("\n", "\n   ")[:700])
+        print("   " + (d / f).read_text().strip().split("\n---")[0].replace("\n", "\n   ")[:1500])
 PYEOF
 }
 
