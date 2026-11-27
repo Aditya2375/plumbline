@@ -28,8 +28,8 @@ def main(argv=None) -> int:
     k.add_argument("--clear", action="store_true", help="clear the switch and resume")
     sub.add_parser("isolation", help="print which test sandbox this machine will use: bwrap, userns or rlimit")
     sub.add_parser("status", help="print the watcher status")
-    v = sub.add_parser("verify", help="check the hash chain of a trace file")
-    v.add_argument("trace")
+    v = sub.add_parser("verify", help="check the hash chain of one or more trace files")
+    v.add_argument("trace", nargs="+")
     b = sub.add_parser("build-demo", help="build the demo repositories, events and project registry")
     b.add_argument("dir")
     s = sub.add_parser("send", help="drop a demo event into the inbox: send <demo-dir> <scenario>")
@@ -39,9 +39,12 @@ def main(argv=None) -> int:
     st = Settings()
 
     if a.cmd == "verify":
-        ok, msg = verify(Path(a.trace))
-        print(("OK " if ok else "BROKEN ") + msg)
-        return 0 if ok else 1
+        bad = 0
+        for t in a.trace:
+            ok, msg = verify(Path(t))
+            print(("OK " if ok else "BROKEN ") + (f"{t}: " if len(a.trace) > 1 else "") + msg)
+            bad += 0 if ok else 1
+        return 1 if bad else 0
     if a.cmd == "isolation":
         from .sandbox import detect_isolation
         print(detect_isolation())
