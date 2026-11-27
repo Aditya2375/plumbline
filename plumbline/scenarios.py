@@ -158,7 +158,7 @@ def build(out: Path, only: list[str] | None = None) -> Path:
             files[role] = fname
         (ev_dir / "event.json").write_text(json.dumps(
             {"type": etype, "project": name, "title": f"scenario {name}", "docs": files}, indent=2))
-        projects.append({"name": name, "path": str(repo), "fix_paths": ["billing/"]})
+        projects.append({"name": name, "path": str(repo), "fix_paths": ["billing/"], "trusted_tests": True})
     pf = out / "projects.json"
     existing = json.loads(pf.read_text())["projects"] if pf.exists() and only else []
     merged = {p["name"]: p for p in existing + projects}
