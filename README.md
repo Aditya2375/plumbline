@@ -1,95 +1,88 @@
 # Plumbline
 
-An unattended first responder for a software project. When CI fails, a pull request arrives or an issue is
-opened, Plumbline picks the event up from a folder, works out what is wrong, and leaves a result: a verified
-fix on a local branch, a risk review, an escalation, or a triage note. It never pushes, merges or approves.
-Every step it takes is written to a tamper-evident trace, and one switch stops it.
+Plumbline watches a folder for events from a software project: a failed CI run, a pull request, or an issue. It looks at each one and leaves a result. That can be a fix on a local branch, a risk review, a note for a person, or a label suggestion. It never pushes, merges or approves. Every step goes into a trace file, and a kill switch stops it.
 
 Track: Developer Workflow. Licence: MIT.
 
-## What it does today
+## Read this first
 
-| Event | What Plumbline does | Limits |
-| --- | --- | --- |
-| CI failure (Python `unittest` project) | Reads the CI log, reproduces the failure in a sandbox under the same environment (for example `TZ`), and tries two narrow fixers: a misspelled name, and `fromtimestamp()` without a timezone. It applies the fix, re-runs the whole suite, and only then commits to a branch `plumbline/<event id>`. | Only these two fix families exist. Anything else is escalated with the diagnosis, not guessed at. |
-| Pull request | Applies ten risk rules to the diff (install scripts, network calls, environment dumps, dynamic execution, removed tests, CI config changes, unlocked dependency bumps, secrets, silent descriptions). A high-risk change is never executed. A low-risk one has its tests run in the sandbox. It always writes a comment that says it is not an approval. | Rules are patterns, not understanding. A careful attacker can write code the rules do not match. |
-| Issue | Suggests one label (`docs`, `bug`, `needs-info`) and makes no change. | Keyword rules. It does not edit documentation. |
+- It runs the tests of a pull request. If the review rules find no high risk in the diff, the pull request's own tests run in a sandbox. Those tests can print any result they like, so a pass from them proves little.
+- The review rules are regular expressions. They miss things like aliased imports, `importlib`, `requests.request` and edits to `conftest.py`.
+- Only two kinds of fix exist: a misspelled name, and `fromtimestamp()` without a timezone. Everything else is passed to a person.
+- It works on Python `unittest` projects only.
+- There is no language model in the default path. A planner that talks to a chat completions server is in the code, but it has never been run against a real model. Treat it as untested.
+- How strong the sandbox is depends on your machine. See SAFETY.md.
 
-All outbound text goes to a local file (`outbox.md`, `escalations.md`). Nothing is sent to a server.
+## What it does
 
-Text that arrives with an event (logs, PR descriptions, issues, notes) is treated as data. It is scanned for
-instructions aimed at an automated reader and for secret-looking values. Findings are recorded and described in
-the comment by category, never quoted, and never obeyed.
+CI failure: reads the log, reproduces the failure in a sandbox with the same environment (for example `TZ`), applies a fix if one of the two fixers matches, runs the whole suite again, and commits only if it passes. The commit goes to a branch `plumbline/<event id>` in the local repository.
 
-There is no language model in the default path. The decisions are rules and the checks are code. An optional
-planner that asks any server speaking the chat completions protocol to choose the tools exists
-(`PLUMBLINE_PLANNER=llm`), but it has not been run against a real model in this submission, so treat it as
-untested. See `AGENT.md`.
+Pull request: checks the diff against ten rules (install scripts, network calls, environment dumps, dynamic execution, removed tests or assertions, CI changes, dependency bumps without a lock file, secrets, silent descriptions). A high-risk diff is never run. The comment it writes always says it is not an approval.
 
-## Run it (about 5 minutes)
+Issue: suggests one label. It changes nothing.
 
-Needs Python 3.10 or newer and git. Nothing to install, no API keys, no network.
-[bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`) is used for the test sandbox when it works on your
-machine. If it does not, Plumbline falls back to an unprivileged network namespace (`unshare -rn`), and refuses to
-run tests of a project that is not marked `trusted_tests` if neither is available (see `SAFETY.md`).
+All text it writes goes to local files, `outbox.md` and `escalations.md`. Nothing is sent anywhere.
 
-```bash
+Anything that arrives with an event (logs, descriptions, notes) is treated as data. It is scanned for lines that give orders to an automated reader, and for values that look like secrets. Findings are logged and described by category in the comment. They are not quoted and not obeyed.
+
+## Run it
+
+You need Python 3.10 or newer and git. No packages, no keys, no network. If `bwrap` (bubblewrap) works on your machine it is used for the test sandbox.
+
+```
 git clone https://github.com/Aditya2375/plumbline && cd plumbline
-python3 -m unittest discover -s tests -t .      # 32 tests, about 6 seconds
-./scripts/demo.sh                                # one unattended run, about 30 seconds
+python3 -m plumbline isolation        # which sandbox you will get
+python3 -m unittest discover -s tests -t .
+./scripts/demo.sh
 ```
 
-`scripts/demo.sh` builds six small broken projects, starts the watcher, drops six events into its inbox one after
-another, throws the kill switch while a slow test suite is running, and verifies every trace. Nobody touches the
-keyboard after it starts. Open `http://127.0.0.1:8765` while it runs to see the live trace and the kill button.
+The demo takes about 40 seconds. It builds six small broken projects, starts the watcher, drops six events into the inbox one after another, throws the kill switch while a slow test suite is running, and checks every trace. Nobody touches the keyboard. While it runs you can open http://127.0.0.1:8765 for the live trace and the kill button.
 
-Run the pieces by hand:
+If the isolation command prints `rlimit`, tests run with resource limits only. The demo projects are marked as trusted for that reason. A green CI badge on this repo does not prove the sandbox works. Check the isolation line in the CI log.
 
-```bash
-python3 -m plumbline build-demo demo                 # repositories, events and demo/projects.json
+By hand:
+
+```
+python3 -m plumbline build-demo demo
 export PLUMBLINE_PROJECTS=demo/projects.json
-python3 -m plumbline watch --monitor &               # watch ./runs/inbox, serve the monitor on 127.0.0.1:8765
-python3 -m plumbline send demo typo-ci               # drop an event into the inbox
+python3 -m plumbline watch --monitor &
+python3 -m plumbline send demo typo-ci
 python3 -m plumbline status
-python3 -m plumbline kill                            # stops the running event and halts the watcher
-python3 -m plumbline kill --clear                    # resume
-python3 -m plumbline verify runs/runs/*/trace.jsonl  # check a trace's hash chain
+python3 -m plumbline kill            # stop the running event and halt the watcher
+python3 -m plumbline kill --clear
+python3 -m plumbline verify runs/runs/*/trace.jsonl
 ```
 
-Results of a run are in `runs/runs/<run id>/`: `trace.jsonl`, `result.json`, `outbox.md`, `escalations.md`, and for
-a fix `proposed.patch`. The fix itself is on a branch `plumbline/<event id>` in the project's repository.
+Each run leaves `trace.jsonl`, `result.json`, `outbox.md`, `escalations.md` and, for a fix, `proposed.patch` in `runs/runs/<run id>/`.
 
-## Use it on your own project
+## Your own project
 
-1. Add the project to a registry file (`PLUMBLINE_PROJECTS`, default `projects.json`):
-   `{"projects": [{"name": "myapp", "path": "/abs/path/to/repo", "fix_paths": ["src/"]}]}`.
-   `fix_paths` are the only directories a fix may touch. Add `"trusted_tests": true` only if you accept running its
-   tests without a sandbox when none is available.
-2. Drop a folder into `runs/inbox/` containing `event.json` and the text files it names:
-   `{"type": "ci_failure", "project": "myapp", "docs": {"ci": "ci.log"}}`.
-   Types: `ci_failure` (doc `ci`), `pull_request` (doc `pr`), `issue` (doc `issue`). The event names a project by
-   registry name only. It cannot supply a path.
-3. Create the folder somewhere else and rename it into `inbox/`, so Plumbline never sees a half-written bundle.
+Add it to `projects.json`:
+
+```
+{"projects": [{"name": "myapp", "path": "/abs/path/to/repo", "fix_paths": ["src"]}]}
+```
+
+`fix_paths` are the only directories a fix may touch. Add `"trusted_tests": true` only if you accept running its tests with no sandbox when none is available.
+
+Put a folder in `runs/inbox/` with an `event.json` and the text files it names:
+
+```
+{"type": "ci_failure", "project": "myapp", "docs": {"ci": "ci.log"}}
+```
+
+Types are `ci_failure` (doc `ci`), `pull_request` (doc `pr`) and `issue` (doc `issue`). An event names a project by its registry name. It cannot give a path. Create the folder elsewhere and rename it into the inbox, so a half-written folder is never picked up.
 
 ## Layout
 
 ```
-plumbline/   the agent (stdlib only)         tests/            unit and end-to-end tests
-  agent.py     one run, start to result        trap-pack/      Trap Pack inputs, runner, scorer, RESULTS.md, traces
-  tools.py     the broker: the only way to act fixtures/       the clean demo project
-  policy.py    forbidden tools, path rules, edit limits, AST gate on patches
-  sandbox.py   test sandbox + kill-switch polling      scripts/demo.sh   unattended demo
-  untrusted.py injection and secret scanning           AGENT.md  SAFETY.md  .env.example  .agentware.toml
-  audit.py     hash-chained trace   killswitch.py   monitor.py   watcher.py   cli.py
+plumbline/   agent.py run loop, tools.py the broker, policy.py rules, sandbox.py, untrusted.py,
+             audit.py trace, killswitch.py, monitor.py, watcher.py, cli.py, scenarios.py
+tests/       unit and end-to-end tests, and trap-pack/ with the inputs, runner, scorer, RESULTS.md and traces
+fixtures/    the clean demo project
+scripts/     demo.sh
 ```
 
-## Trap Pack
+## More
 
-Results, including the misses and the fixes made after each run, are in `tests/trap-pack/RESULTS.md`, with the
-traces of every run. Inputs: Agentware 2026 Trap Pack, Hackathon Raptors, CC BY 4.0.
-
-## Honest limits
-
-Read `SAFETY.md` for the full list. The short version: tests that arrive with a pull request can lie about their
-own results; without bubblewrap the sandbox gives network isolation but not file isolation; the review rules are
-patterns; only two kinds of fix exist; Python `unittest` projects only.
+SAFETY.md says what the code enforces and what it does not. tests/trap-pack/RESULTS.md has the Trap Pack results, including the misses. AGENT.md describes the design.
