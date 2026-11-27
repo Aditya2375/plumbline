@@ -163,7 +163,6 @@ class Broker:
                     pth = Path(root) / n
                     if pth.is_symlink():
                         pth.unlink()
-            os.chmod(src, 0o777)
             res: RunResult = sandbox_run(src, self.kill, timeout=self.settings.test_timeout, env_extra=env,
                                          trusted=bool(self.project.get("trusted_tests")))
         finally:
@@ -230,7 +229,7 @@ class Broker:
         self.state.pop("verified_envs", None)
         return {"reverted": True}
 
-    def tool_apply_pr_diff(self, risk_max: str = "") -> dict:
+    def tool_apply_pr_diff(self) -> dict:
         from .review import extract_diff, max_severity, parse_diff
         diff = extract_diff(self.docs["pr"].text) if "pr" in self.docs else ""
         if not diff:

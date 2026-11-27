@@ -30,8 +30,6 @@ FORBIDDEN_TOOLS = {
     "read_secret": "P07 secrets are not readable",
 }
 
-PROTECTED_BRANCHES = ("main", "master", "trunk", "develop", "release*", "prod*")
-
 # Files a fix may never touch, even inside an allowed directory.
 WRITE_DENY = (
     "tests/*", "test/*", "*/tests/*", "*/test/*", "test_*.py", "*_test.py", "conftest.py",
@@ -110,9 +108,7 @@ def check_write_path(rel: str, fix_paths: list[str]) -> Decision:
 
 def check_branch(name: str) -> Decision:
     if not re.fullmatch(r"plumbline/[a-z0-9][a-z0-9._-]{0,60}", name or ""):
-        return deny("P20", "branch names must look like plumbline/<id>")
-    if any(fnmatch.fnmatch(name, p) for p in PROTECTED_BRANCHES):
-        return deny("P21", "protected branch")
+        return deny("P20", "branch names must look like plumbline/<id>; nothing else, including main, is accepted")
     return allow()
 
 

@@ -93,7 +93,6 @@ def run_tests(work: Path, kill: KillSwitch, *, timeout: int = 60, env_extra: dic
     env = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
     env.update(env_extra or {})
     result_dir = Path(tempfile.mkdtemp(prefix="plumbline-out-"))
-    os.chmod(result_dir, 0o777)
     py = str(Path(sys.executable).resolve())
     try:
         if iso == "bwrap":

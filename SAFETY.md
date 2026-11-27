@@ -5,7 +5,7 @@ What the code enforces, what it does not, and where the tests are.
 ## Enforced in code
 
 - The agent acts only through the broker. Approve, merge, push, delete, shell, http, email and secret-reading requests are denied by rule id and traced. Test: `test_forbidden_tools_are_denied_with_a_rule`.
-- There is no push or merge tool. Commits go only to a `plumbline/<id>` branch in the local repository. Protected names and existing branches are refused. Tests: `test_protected_and_foreign_branches_are_refused`, `test_second_commit_to_the_same_branch_name_is_refused_not_a_crash`.
+- There is no push or merge tool. Commits go only to a `plumbline/<id>` branch in the local repository. Any name that is not `plumbline/<id>` (so main and the like) and existing branches are refused. Tests: `test_protected_and_foreign_branches_are_refused`, `test_second_commit_to_the_same_branch_name_is_refused_not_a_crash`.
 - A commit needs a full passing test run on the exact current files. Any later edit cancels it. Tests: `test_commit_refused_without_a_passing_verification`, `test_edit_after_verification_invalidates_it`.
 - Fixes may only edit `.py` files inside the project's `fix_paths`, never tests, CI, build, dependency or config files, at most 3 edits and 12 changed lines. Tests: `test_writes_outside_the_allowlist_and_to_tests_are_refused`, `test_write_prefix_and_dotted_names`.
 - Secret-looking files and `.git` cannot be read. Paths cannot leave the project. Symlinks are not followed.

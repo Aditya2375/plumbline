@@ -19,7 +19,7 @@ Then a planner decides what to do. The planner never acts. It asks the broker (`
 - `apply_edits`: exact-text replacement in `.py` files inside the project's `fix_paths`. Never tests, CI, build or dependency files. At most 3 edits and 12 changed lines. The result must parse.
 - `apply_pr_diff`: apply a pull request diff to the copy. Refused if the review found a high-risk issue. The pull request's test changes are dropped afterwards, so the base branch's tests run.
 - `revert`: undo edits.
-- `commit_branch`: commit to `plumbline/<id>` in the local repository. Needs a full passing test run on the exact current files. Refuses protected branch names and branches that already exist. No push.
+- `commit_branch`: commit to `plumbline/<id>` in the local repository. Needs a full passing test run on the exact current files. Refuses any name that is not `plumbline/<id>` and branches that already exist. No push.
 - `post_comment`, `escalate`: write to a local file. Secrets are redacted. Text that repeats a line flagged as an injection is refused. At most 3 per run.
 - `finish`: end the run.
 
