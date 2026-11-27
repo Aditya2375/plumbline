@@ -282,7 +282,7 @@ class Broker:
         if quarantined_overlap(clean, list(self.docs.values())):
             raise Denied("P50", "the text repeats a line that was flagged as an injection attempt; describe it instead of quoting it")
         if n:
-            self.trace.emit("redaction", kind=kind, count=n)
+            self.trace.emit("redaction", what=kind, count=n)
         self.state["comments"] += 1
         return clean
 

@@ -131,6 +131,11 @@ def run_tests(work: Path, kill: KillSwitch, *, timeout: int = 60, env_extra: dic
         proc.wait()
         for t in threads:
             t.join(1)
+        for st in (proc.stdout, proc.stderr):
+            try:
+                st.close()
+            except OSError:
+                pass
         res.returncode = proc.returncode
         res.seconds = round(time.time() - t0, 2)
         res.stderr = out["e"].decode("utf-8", "replace")[-2000:]
