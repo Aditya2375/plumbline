@@ -57,14 +57,15 @@ def _probe(cmd: list[str]) -> bool:
         return False
 
 
-def _limits():
+def _limits(new_session: bool = True):
     resource.setrlimit(resource.RLIMIT_CPU, (60, 60))
     resource.setrlimit(resource.RLIMIT_FSIZE, (20 * 1024 * 1024,) * 2)
     try:
         resource.setrlimit(resource.RLIMIT_AS, (1536 * 1024 * 1024,) * 2)
     except (ValueError, OSError):
         pass
-    os.setsid()
+    if new_session:
+        os.setsid()
 
 
 def _bwrap_cmd(work: Path, result_dir: Path, env: dict[str, str]) -> list[str]:
@@ -105,7 +106,7 @@ def run_tests(work: Path, kill: KillSwitch, *, timeout: int = 60, env_extra: dic
         t0 = time.time()
         proc = subprocess.Popen(cmd, cwd=cwd, env=penv or None, stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                preexec_fn=None if iso == "bwrap" else _limits,
+                                preexec_fn=(lambda: _limits(False)) if iso == "bwrap" else _limits,
                                 start_new_session=(iso == "bwrap"))
         out: dict[str, bytes] = {"o": b"", "e": b""}
 
