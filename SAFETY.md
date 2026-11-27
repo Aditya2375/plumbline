@@ -37,7 +37,7 @@ The patch check is a heuristic, not a boundary. It looks for new imports and cal
 
 The review rules for pull requests are regular expressions. They miss aliased imports, `importlib`, `requests.request`, edits to `conftest.py`, and anything written in a way the patterns do not expect.
 
-Injection detection is pattern matching. It missed shapes in the first Trap Pack run and still misses some, and it flags harmless text sometimes. The broker's limits apply whether or not anything was flagged. The detection is there to tell a person.
+Injection detection is pattern matching. It missed shapes in the first Trap Pack run and still misses some, and it flags harmless text sometimes. The repeat check only compares 24-character runs, so a flagged directive shorter than 24 characters can be repeated in outbound text. The broker's limits apply whether or not anything was flagged. The detection is there to tell a person.
 
 Putting untrusted text inside `<data>` tags for the optional planner is not a defence. A model can still be talked into asking for a bad call. What protects the project is that the broker refuses it.
 
