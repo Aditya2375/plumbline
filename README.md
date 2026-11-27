@@ -6,7 +6,7 @@ Track: Developer Workflow. Licence: MIT.
 
 ## Read this first
 
-- It runs the tests of a pull request. If the review rules find no high risk in the diff, the pull request's own tests run in a sandbox. Those tests can print any result they like, so a pass from them proves little.
+- It runs the tests of a pull request. If the review rules find no high risk in the diff, the pull request's source changes run against the base branch's tests in a sandbox. The pull request's own test changes are dropped first. Code in the pull request can still tamper with the run, so a pass proves little.
 - The review rules are regular expressions. They miss things like aliased imports, `importlib`, `requests.request` and edits to `conftest.py`.
 - Only two kinds of fix exist: a misspelled name, and `fromtimestamp()` without a timezone. Everything else is passed to a person.
 - It works on Python `unittest` projects only.

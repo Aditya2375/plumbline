@@ -25,7 +25,13 @@ Sandbox strength depends on the machine.
 - `userns` (`unshare -rn`): no network, but test code can read any file the user can read.
 - `rlimit`: limits only, no isolation. A project is run this way only if it is marked `trusted_tests`. The demo projects are.
 
-Test code can forge its own result. The runner writes `result.json` into a folder the test code can also write to. The tests of a pull request, or of any project, can report a pass when they did not pass. This is true on every path. Commits are gated on that result, so a hostile test suite can get a bad fix committed to a local branch. A person still has to look at the branch.
+Test code can forge its own result. The test runner lives in the same process as the code under test, and it writes `result.json` into a folder that code can also write to. Any code that runs in the suite can report a pass it did not earn. There is no fix for this inside one process, and this project does not have one.
+
+What is done about it:
+- For a pull request, the tests the pull request adds or changes are thrown away before the run. The base branch's tests are used against the pull request's source changes. A test file the pull request adds is removed. The comment says which test changes were dropped. Test: `test_pr_added_and_edited_tests_are_dropped_before_running`.
+- A fix is committed only after the project's own tests pass, and fixes may never edit tests. So the suite that gates a commit is the one already in the registered repository, not something that came with an event.
+
+What is not covered: source code in a pull request can still tamper with the test run, because it is imported by the tests. A forged pass in a pull request comment is possible. The commit gate trusts the registered repository's own tests. If those tests are bad, the gate is bad.
 
 The patch check is a heuristic, not a boundary. It looks for new imports and calls such as `eval`, `open`, `system`. It can be walked around with aliases, `__builtins__` tricks and `__subclasses__` chains. With the default rule-based planner the edits come from two fixed fixers, so this only matters if the untested language-model planner is turned on.
 
