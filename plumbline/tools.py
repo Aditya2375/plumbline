@@ -261,6 +261,10 @@ class Broker:
         verified = self.state.get("verified_envs", {})
         if not verified or any(h != self.tree_hash() for h in verified.values()):
             raise Denied("P23", "the current files were not verified by a passing test run; refusing to commit")
+        have = subprocess.run(["git", "rev-parse", "--verify", "-q", f"refs/heads/{branch}"], cwd=self.repo,
+                              capture_output=True, text=True, env={**GIT_ENV, "PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+        if have.returncode == 0:
+            raise Denied("P24", "that branch already exists; refusing to overwrite it")
         msg = "plumbline: " + re.sub(r"[^A-Za-z0-9 .,:_/-]", "", summary)[:70]
         msg, _ = redact(msg, self._secrets)
         self._git("switch", "-q", "-c", branch)

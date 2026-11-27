@@ -95,3 +95,15 @@ class BrokerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExistingBranchTests(unittest.TestCase):
+    def test_second_commit_to_the_same_branch_name_is_refused_not_a_crash(self):
+        b, _ = make()
+        b.call("apply_edits", {"edits": [{"path": "billing/invoice.py", "old": "return subtotl", "new": "return subtotal"}]})
+        b.call("run_tests")
+        self.assertTrue(b.call("commit_branch", {"branch": "plumbline/dup", "summary": "x"}).ok)
+        b.call("run_tests")
+        b.state["verified_envs"] = {"": b.tree_hash()}
+        r = b.call("commit_branch", {"branch": "plumbline/dup", "summary": "x"})
+        self.assertFalse(r.ok)
