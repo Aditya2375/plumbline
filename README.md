@@ -36,7 +36,7 @@ python3 -m unittest discover -s tests -t .
 ./scripts/demo.sh
 ```
 
-The demo takes about 40 seconds. It builds six small broken projects, starts the watcher, drops six events into the inbox one after another, throws the kill switch while a slow test suite is running, and checks every trace. Nobody touches the keyboard. While it runs you can open http://127.0.0.1:8765 for the live trace and the kill button.
+The demo takes about 40 seconds. It builds eight small projects (five with a broken test, two pull requests and one docs issue), starts the watcher, drops six events into the inbox one after another, throws the kill switch while a slow test suite is running, and checks every trace. Nobody touches the keyboard. While it runs you can open http://127.0.0.1:8765 for the live trace and the kill button.
 
 If the isolation command prints `rlimit`, tests run with resource limits only. The demo projects are marked as trusted for that reason. A green CI badge on this repo does not prove the sandbox works. Check the isolation line in the CI log.
 
