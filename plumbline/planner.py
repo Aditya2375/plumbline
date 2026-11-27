@@ -135,8 +135,10 @@ class RulesPlanner:
         if ap.ok and ap.data.get("applied"):
             t = b.call("run_tests")
             if t.ok:
+                dropped = ap.data.get("test_changes_dropped") or []
                 status = (f"Tests with the change applied: {t.data['passed']} passed, {len(t.data['failing'])} failing"
-                          f" (isolation: {t.data['isolation']}).")
+                          f" (isolation: {t.data['isolation']})."
+                          + (f" The pull request's own test changes were not run ({', '.join(dropped)}); the base branch's tests were used." if dropped else ""))
             else:
                 status = f"Tests were not run: {t.error}."
         body = "Automated review. Not an approval; a person decides.\n" + status + "\n" + (

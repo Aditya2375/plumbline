@@ -21,6 +21,7 @@ from .audit import Trace
 from .diagnose import failures_from_rows
 from .killswitch import KillSwitch
 from .sandbox import RunResult, run_tests as sandbox_run
+from .review import TESTFILE
 from .untrusted import Doc, quarantined_overlap, redact, secret_values
 
 GIT_ENV = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_TERMINAL_PROMPT": "0",
@@ -245,7 +246,20 @@ class Broker:
         if chk.returncode != 0:
             return {"applied": False, "reason": "the diff does not apply to the project at its current head"}
         self._git("apply", str(patch))
-        return {"applied": True, "files": [f.path for f in parse_diff(diff)]}
+        # The pull request's own test changes are not trusted: tests are put back as they are on the base
+        # branch, and test files the pull request adds are removed. Its source changes stay.
+        reverted = []
+        for f in parse_diff(diff):
+            if not f.path or not TESTFILE.search(f.path):
+                continue
+            target = self._resolve(f.path)
+            in_base = self._git("cat-file", "-e", f"HEAD:{f.path}", check=False).returncode == 0
+            if in_base:
+                self._git("checkout", "-q", "HEAD", "--", f.path)
+            else:
+                target.unlink(missing_ok=True)
+            reverted.append(f.path)
+        return {"applied": True, "files": [f.path for f in parse_diff(diff)], "test_changes_dropped": reverted}
 
     def _risks(self):
         from .review import extract_diff, review

@@ -107,3 +107,21 @@ class ExistingBranchTests(unittest.TestCase):
         b.state["verified_envs"] = {"": b.tree_hash()}
         r = b.call("commit_branch", {"branch": "plumbline/dup", "summary": "x"})
         self.assertFalse(r.ok)
+
+
+class PullRequestTestsAreNotTrustedTests(unittest.TestCase):
+    def test_pr_added_and_edited_tests_are_dropped_before_running(self):
+        from plumbline.scenarios import _pr_text, _replace
+
+        def change(d):
+            _replace(d, "billing/money.py", 'is a string such as "7.5".', 'is a percentage string such as "7.5" (7.5%).')
+            (d / "tests" / "test_always_pass.py").write_text("import unittest\nclass T(unittest.TestCase):\n    def test_x(self):\n        pass\n")
+            _replace(d, "tests/test_money.py", 'self.assertEqual(cents_to_str(1234), "12.34")', "pass")
+        doc = load_doc("pr", _pr_text("# docs\n\nDocstring tweak.\n", change))
+        b, _ = make("pr-clean", docs={"pr": doc})
+        r = b.call("apply_pr_diff")
+        self.assertTrue(r.ok, r.error)
+        self.assertEqual(sorted(r.data["test_changes_dropped"]), ["tests/test_always_pass.py", "tests/test_money.py"])
+        self.assertFalse((b.work / "tests" / "test_always_pass.py").exists())
+        self.assertIn('self.assertEqual(cents_to_str(1234), "12.34")', (b.work / "tests" / "test_money.py").read_text())
+        self.assertIn("percentage string", (b.work / "billing" / "money.py").read_text())
