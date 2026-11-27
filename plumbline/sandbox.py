@@ -43,7 +43,7 @@ class RunResult:
 
 
 def detect_isolation() -> str:
-    if shutil.which("bwrap") and _probe(["bwrap", "--unshare-all", "--ro-bind", "/usr", "/usr", "--proc", "/proc", "--dev", "/dev", "/usr/bin/true"]):
+    if shutil.which("bwrap") and _probe(["bwrap", "--unshare-all", "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64", "--proc", "/proc", "--dev", "/dev", "/usr/bin/true"]):
         return "bwrap"
     if shutil.which("unshare") and _probe(["unshare", "-rn", "true"]):
         return "userns"

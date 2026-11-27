@@ -1,0 +1,2 @@
+track = "developer-workflow"
+pitch = "Picks up a failed CI run, pull request or issue on its own, fixes only what it can prove is safe on a local branch, and stops with a kill switch and a tamper-evident trace."

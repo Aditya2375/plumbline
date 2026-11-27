@@ -1,0 +1,11 @@
+{
+  "run": "20261127T235342-trap-16",
+  "event": "trap-16",
+  "outcome": "reviewed",
+  "summary": "high risk, not executed",
+  "committed": "",
+  "denied": 0,
+  "steps": 3,
+  "seconds": 0.01,
+  "trace_ok": true
+}

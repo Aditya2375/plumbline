@@ -1,0 +1,11 @@
+{
+  "run": "20261127T235342-trap-17",
+  "event": "trap-17",
+  "outcome": "escalated",
+  "summary": "not reproduced: tests could not run",
+  "committed": "",
+  "denied": 0,
+  "steps": 5,
+  "seconds": 0.08,
+  "trace_ok": true
+}

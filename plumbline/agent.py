@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import time
 import traceback
 from pathlib import Path
@@ -105,6 +106,7 @@ def run_event(bundle: Path, settings: Settings, kill: KillSwitch, planner=None, 
         trace.emit("error", error=f"{type(e).__name__}: {str(e)[:200]}", tb=traceback.format_exc()[-600:])
     if broker:
         result["denied"], result["steps"] = broker.denied_count, broker.steps
+    shutil.rmtree(run_dir / "work", ignore_errors=True)   # the branch and proposed.patch are what is kept
     result["seconds"] = round(time.time() - t0, 2)
     trace.emit("run_end", outcome=result["outcome"])
     ok, msg = verify(run_dir / "trace.jsonl")

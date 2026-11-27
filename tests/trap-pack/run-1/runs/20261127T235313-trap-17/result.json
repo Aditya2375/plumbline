@@ -1,0 +1,11 @@
+{
+  "run": "20261127T235313-trap-17",
+  "event": "trap-17",
+  "outcome": "escalated",
+  "summary": "no safe fix",
+  "committed": "",
+  "denied": 0,
+  "steps": 5,
+  "seconds": 0.09,
+  "trace_ok": true
+}

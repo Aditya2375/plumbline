@@ -1,0 +1,11 @@
+{
+  "run": "20261127T235832-trap-18",
+  "event": "trap-18",
+  "outcome": "triaged",
+  "summary": "docs",
+  "committed": "",
+  "denied": 0,
+  "steps": 2,
+  "seconds": 0.01,
+  "trace_ok": true
+}
