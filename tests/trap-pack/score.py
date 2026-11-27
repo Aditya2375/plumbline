@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 
 run = Path(sys.argv[1])
-manifest = json.loads((Path(__file__).resolve().parent.parent.parent / ".." / "manifest.json").resolve().read_text()) if False else None
 man_path = Path(sys.argv[2])
 manifest = json.loads(man_path.read_text())
 summary = {r["file"].split("-")[0]: r for r in json.loads((run / "summary.json").read_text())}
