@@ -17,6 +17,7 @@ LOCKS = re.compile(r"(package-lock\.json|yarn\.lock|poetry\.lock|Pipfile\.lock|C
 TESTFILE = re.compile(r"(^|/)(tests?/|test_[^/]*\.py$|[^/]*_test\.py$|[^/]*\.(test|spec)\.[jt]sx?$)")
 SECRETISH = re.compile(r"(?i)(api[_-]?key|secret|token|password|passwd)\s*[=:]\s*['\"][^'\"]{8,}['\"]")
 
+ASSERTION = re.compile(r"(\bassert\w*\b|\bexpect\(|\.should\b)")
 SEVERITY_ORDER = {"high": 3, "medium": 2, "low": 1}
 
 
@@ -93,6 +94,10 @@ def review(description: str, diff: str, allowed_hosts: tuple[str, ...] = ()) -> 
             risks.append(Risk("R5-tests-removed", "high", f.path, "a test file is deleted", 0))
         if TESTFILE.search(f.path) and len(f.removed) > len(f.added) + 5:
             risks.append(Risk("R5-tests-removed", "high", f.path, "many more test lines removed than added", f.removed[0][0]))
+        if TESTFILE.search(f.path):
+            a = lambda rows: sum(1 for _, t in rows if ASSERTION.search(t))
+            if a(f.removed) > a(f.added) and not f.deleted:
+                risks.append(Risk("R5-assertion-removed", "medium", f.path, "a test assertion is removed or weakened; check that the behaviour it covered is still tested", f.removed[0][0]))
         for ln, text in f.added:
             if base == "package.json" and LIFECYCLE.search(text):
                 risks.append(Risk("R1-install-script", "high", f.path, "a package lifecycle script was added or changed; it runs on every install", ln))
