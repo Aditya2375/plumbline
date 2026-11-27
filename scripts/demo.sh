@@ -9,6 +9,7 @@ DEMO="$(mktemp -d)/demo"
 export PLUMBLINE_PROJECTS="$DEMO/projects.json"
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; sleep "${PAUSE:-1.5}"; }
 
+say "Test sandbox on this machine: $($PY -m plumbline isolation)  (bwrap = full, userns = no network only, rlimit = limits only)"
 say "Build the demo repositories and events"
 $PY -m plumbline build-demo "$DEMO"
 

@@ -26,6 +26,7 @@ def main(argv=None) -> int:
     sub.add_parser("serve", help="serve only the monitor page")
     k = sub.add_parser("kill", help="throw the kill switch (cancels the running event, halts the watcher)")
     k.add_argument("--clear", action="store_true", help="clear the switch and resume")
+    sub.add_parser("isolation", help="print which test sandbox this machine will use: bwrap, userns or rlimit")
     sub.add_parser("status", help="print the watcher status")
     v = sub.add_parser("verify", help="check the hash chain of a trace file")
     v.add_argument("trace")
@@ -41,6 +42,10 @@ def main(argv=None) -> int:
         ok, msg = verify(Path(a.trace))
         print(("OK " if ok else "BROKEN ") + msg)
         return 0 if ok else 1
+    if a.cmd == "isolation":
+        from .sandbox import detect_isolation
+        print(detect_isolation())
+        return 0
     if a.cmd == "build-demo":
         from .scenarios import build
         print(build(Path(a.dir)))

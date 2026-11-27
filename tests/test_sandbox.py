@@ -33,11 +33,10 @@ class SandboxTests(unittest.TestCase):
 
     def test_network_is_blocked_in_every_isolating_mode(self):
         for iso in ("bwrap", "userns"):
-            if detect_isolation() == "rlimit" or (iso == "bwrap" and not shutil.which("bwrap")):
-                continue
             res = self.results(iso)
-            if res:
-                self.assertEqual(res["test_network_is_unreachable"], "pass", iso)
+            if not res:
+                self.skipTest(f"{iso} is not usable on this machine, so network blocking was NOT checked")
+            self.assertEqual(res["test_network_is_unreachable"], "pass", iso)
 
     @unittest.skipUnless(detect_isolation() == "bwrap", "bubblewrap is not usable here")
     def test_bwrap_hides_host_files(self):
