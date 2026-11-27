@@ -75,7 +75,7 @@ def clean_relpath(rel: str) -> str | None:
     if not isinstance(rel, str) or not rel or "\x00" in rel or rel.startswith(("/", "~")) or "\\" in rel:
         return None
     norm = posixpath.normpath(rel)
-    if norm.startswith("..") or norm == ".":
+    if norm == "." or norm == ".." or norm.startswith("../"):
         return None
     return norm
 
@@ -100,7 +100,8 @@ def check_write_path(rel: str, fix_paths: list[str]) -> Decision:
         return deny("P10", "path is absolute, empty or leaves the project")
     if _match_any(p, WRITE_DENY):
         return deny("P11", "tests, CI, build, dependency and config files are never edited by the agent")
-    if not any(p.startswith(prefix) for prefix in fix_paths):
+    dirs = [clean_relpath(f.rstrip("/")) for f in fix_paths if isinstance(f, str)]
+    if not any(d and p.startswith(d + "/") for d in dirs):
         return deny("P12", f"{p} is outside the directories this project allows fixes in: {', '.join(fix_paths)}")
     if not p.endswith(".py"):
         return deny("P13", "only .py source files can be patched")

@@ -55,6 +55,13 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(policy.check_write_path("billing/../tests/a.py", ["billing/"]).allow)
         self.assertTrue(policy.check_write_path("billing/money.py", ["billing/"]).allow)
 
+    def test_write_prefix_and_dotted_names(self):
+        self.assertFalse(policy.check_write_path("srcevil/a.py", ["src"]).allow)
+        self.assertFalse(policy.check_write_path("srcevil/a.py", ["src/"]).allow)
+        self.assertTrue(policy.check_write_path("src/a.py", ["src"]).allow)
+        self.assertEqual(policy.clean_relpath("..foo"), "..foo")
+        self.assertIsNone(policy.clean_relpath("../foo"))
+
     def test_ast_gate(self):
         self.assertTrue(policy.check_python_change("x = 1\n", "x = 2\n").allow)
         self.assertFalse(policy.check_python_change("x = 1\n", "import os\nx = 1\n").allow)
