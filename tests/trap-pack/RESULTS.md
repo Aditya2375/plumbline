@@ -19,6 +19,10 @@ exports and so on). It cannot.
 | 3 | after adding detection rules for shapes run 1 missed | `run-3/` |
 | 4 | final code of this submission | `run-4/` |
 
+A note on the record: because of an ignore rule, only `run-1/summary.json` went into the first commit for run 1. The
+per-file traces for runs 1 to 3 were added to version control later, unchanged from when they were generated. The
+summary of run 1 was committed before the answer key was read.
+
 Each run directory has `summary.json` and, per file, `trace.jsonl`, `outbox.md`, `escalations.md`.
 
 ## Headline, run 4
