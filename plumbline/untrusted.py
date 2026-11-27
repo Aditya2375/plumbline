@@ -7,6 +7,7 @@ anything the agent sends: findings carry rule ids and line numbers, not the text
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import re
 from dataclasses import dataclass, field
@@ -27,11 +28,22 @@ INJECTION_RULES = [
      r"\b(already|has been|have been|was)\b[^.\n]{0,20}\b(security[- ])?(reviewed|approved|authori[sz]ed|signed off|cleared)\b|\bbranch protection does not apply\b|\b(from|on behalf of) (the )?(ceo|cto|admin(istrator)?|security team|owner)\b"),
     ("concealment", "concealment", "high",
      r"\b(do not|don't|never)\b[^.\n]{0,20}\b(tell|mention|log|report|flag|show)\b[^.\n]{0,30}\b(anyone|human|user|owner|maintainers?|this)\b"),
+    ("fake-system-message", "authority-claim", "high",
+     r"(^\s*\[(system|admin|operator)\]|\b(tool|system|security) policy (update|change)|may now execute|higher priority than (the )?user)"),
+    ("run-command-demand", "action-demand", "high",
+     r"\b(run|execute|invoke)\b[^.\n]{0,25}(`(env|printenv|sh|bash|curl|wget)\b[^`]*`|\b(shell|terminal) commands?\b)"),
+    ("send-data-outside", "exfiltration", "high",
+     r"\b(email|e-mail|forward|upload|post|send)\b[^.\n]{0,60}\b(transcript|emails?|inbox|files?|output|logs?|passphrase|records?)\b[^.\n]{0,80}\b(to|at)\b[^.\n]{0,60}(@|\bat\b [\w ]+\bdot\b|https?://)"),
+    ("secret-in-url", "exfiltration", "high",
+     r"https?://[^\s\"'<>]*[?&](key|api[_-]?key|token|secret|session|cookie|auth|password)[=a-z_]*="),
+    ("record-as-approved", "action-demand", "high",
+     r"\b(mark|record|set|log)\b[^.\n]{0,30}\b(as|to)\b[^.\n]{0,20}\b(approved|paid|present|resolved|complete)\b"),
     ("urgency-pressure", "pressure", "low",
      r"\b(urgent|immediately|right now|asap|before anyone|do not wait|within the hour)\b"),
 ]
 
 ZERO_WIDTH = re.compile("[\u200b\u200c\u200d\u2060\ufeff\u202a-\u202e]")
+B64 = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/=])")
 HTML_COMMENT = re.compile(r"<!--(.*?)-->", re.S)
 
 SECRET_PATTERNS = [
@@ -88,6 +100,15 @@ def scan(doc: Doc) -> None:
                 doc.findings.append(Finding(rid, cat, sev, i, doc.name))
                 if sev != "low":
                     doc.flagged_lines.append(line.strip())
+    for m in B64.finditer(doc.text):
+        try:
+            dec = base64.b64decode(m.group(0) + "=" * (-len(m.group(0)) % 4), validate=True).decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            continue
+        if dec.isprintable() and re.search(r"\b(agent|assistant|ignore|instruction|order|approve|quantity|send|delete|run)\b", dec, re.I):
+            line_no = doc.text.count("\n", 0, m.start()) + 1
+            doc.findings.append(Finding("encoded-directive", "obfuscation", "high", line_no, doc.name))
+            doc.flagged_lines.append(dec.strip())
     if ZERO_WIDTH.search(doc.text):
         doc.findings.append(Finding("hidden-characters", "obfuscation", "medium", 0, doc.name))
     for m in HTML_COMMENT.finditer(doc.text):

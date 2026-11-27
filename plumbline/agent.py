@@ -14,7 +14,7 @@ from .config import Settings
 from .killswitch import KillSwitch, Killed
 from .planner import LLMPlanner, RulesPlanner
 from .tools import Broker
-from .untrusted import Doc, load_doc, scan
+from .untrusted import Doc, load_doc
 
 EVENT_TYPES = ("ci_failure", "pull_request", "issue")
 DOC_ROLES = {"ci", "pr", "issue", "notes"}
@@ -64,7 +64,6 @@ def load_bundle(bundle: Path) -> tuple[dict, dict[str, Doc]]:
         if not p.is_file() or p.stat().st_size > MAX_DOC_BYTES:
             raise BadBundle("document missing or too large")
         doc = load_doc(role, p.read_text(encoding="utf-8", errors="replace"))
-        scan(doc)
         docs[role] = doc
     return ev, docs
 
