@@ -174,7 +174,8 @@ class Broker:
         failing = sorted(r["test"] for r in rows if r["status"] in ("fail", "error"))
         out = {"isolation": res.isolation, "tz": tz or "", "passed": sum(1 for r in rows if r["status"] == "pass"),
                "failing": failing, "total": len(rows), "timed_out": res.timed_out, "seconds": res.seconds,
-               "load_error": res.summary.get("load_error", ""), "all_green": bool(res.summary.get("ok")) and bool(rows)}
+               "load_error": res.summary.get("load_error", ""), "all_green": bool(res.summary.get("ok")) and bool(rows),
+               "ran": bool(rows) and not res.summary.get("load_error") and not res.timed_out}
         out["_rows"] = rows
         self.state["last_tests"] = out
         if self.state["baseline_failing"] is None:

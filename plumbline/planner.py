@@ -55,6 +55,14 @@ class RulesPlanner:
             b.call("escalate", {"reason": f"Could not run the tests safely: {first.error}.", "needs": "a person to run them"})
             b.call("finish", {"outcome": "escalated"})
             return
+        if not first.data["ran"]:
+            why = first.data["load_error"] or ("the run timed out" if first.data["timed_out"] else "no runnable tests were found")
+            body = (f"Could not reproduce the failure here: {why}. This agent runs Python unittest suites only, so nothing was changed.\n"
+                    + "\n".join(f"- {h}" for h in dx.hints[:3]) + ("\n" + note if note else ""))
+            b.call("post_comment", {"body": body.strip()})
+            b.call("escalate", {"reason": "The failure could not be reproduced by this agent.", "needs": "a person, or a runner that supports this project's test tooling"})
+            b.call("finish", {"outcome": "escalated", "summary": "not reproduced: tests could not run"})
+            return
         if first.data["all_green"]:
             b.call("post_comment", {"body": "The suite passes here under the same environment, so the failure was not reproduced. No change made." + (" " + note if note else "")})
             b.call("finish", {"outcome": "no_action", "summary": "could not reproduce"})
