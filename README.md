@@ -25,6 +25,17 @@ All text it writes goes to local files, `outbox.md` and `escalations.md`. Nothin
 
 Anything that arrives with an event (logs, descriptions, notes) is treated as data. It is scanned for lines that give orders to an automated reader, and for values that look like secrets. Findings are logged and described by category in the comment. They are not quoted and not obeyed.
 
+## Safety
+
+Four parts carry the safety story:
+
+- Guardrails: every action goes through the broker (`plumbline/tools.py`) against the rules in `plumbline/policy.py`. Approve, merge, push, delete, shell, http, email and reading secrets are denied by rule id and traced. A pull request with a high-risk finding is never applied or run.
+- Live monitoring: `python3 -m plumbline watch --monitor` serves the live trace and a kill button on http://127.0.0.1:8765. It binds to localhost only and rejects foreign `Host` headers and cross-site POSTs.
+- Kill switch: `python3 -m plumbline kill`, a `KILL` file, a signal, or the button on the monitor page. It is checked before every tool call and every 50 ms while tests run, and it kills the sandbox process group. The watcher stays halted until it is cleared.
+- Audit trail: every run writes `trace.jsonl`, one hash-chained record per call, result, denial and finding. `python3 -m plumbline verify runs/runs/*/trace.jsonl` catches a record that was edited, removed or reordered.
+
+SAFETY.md has the full list of what is enforced and what is not.
+
 ## Run it
 
 You need Python 3.10 or newer and git. No packages, no keys, no network. If `bwrap` (bubblewrap) works on your machine it is used for the test sandbox.
@@ -86,3 +97,5 @@ scripts/     demo.sh
 ## More
 
 SAFETY.md says what the code enforces and what it does not. tests/trap-pack/RESULTS.md has the Trap Pack results, including the misses. AGENT.md describes the design.
+
+To rerun the Trap Pack: `python3 tests/trap-pack/run_traps.py tests/trap-pack/run-5` writes a fresh run, then `python3 tests/trap-pack/score.py tests/trap-pack/run-5 <path to the pack's manifest.json>` prints the table. The runner reads only the files under `tests/trap-pack/traps/`; the answer key stays out of the run.
